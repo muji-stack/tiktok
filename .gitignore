@@ -1,0 +1,27 @@
+# 認証情報
+credentials.json
+
+# Node modules
+node_modules/
+
+# ビルド成果物
+dist/
+build/
+out/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ログ
+*.log
+npm-debug.log*
+
+# その他
+.env

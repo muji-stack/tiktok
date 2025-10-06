@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TikTok売上管理</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="styles.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="bg-gradient-to-br from-slate-50 to-blue-50 font-['Inter']">
+
+  <!-- 接続モーダル -->
+  <div id="connectionModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50">
+    <div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md transform transition-all animate-fadeIn">
+      <div class="text-center mb-6">
+        <div class="w-16 h-16 bg-gradient-to-br from-blue-500 to-purple-600 rounded-2xl mx-auto mb-4 flex items-center justify-center">
+          <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+          </svg>
+        </div>
+        <h2 class="text-2xl font-bold text-gray-800">Google Sheets 接続</h2>
+        <p class="text-gray-500 mt-2">スプレッドシートに接続してデータを管理</p>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">
+            📁 認証ファイルパス
+          </label>
+          <input
+            type="text"
+            id="credentialsPath"
+            value="credentials.json"
+            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+          >
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-2">
+            📋 Spreadsheet ID
+          </label>
+          <input
+            type="text"
+            id="spreadsheetId"
+            placeholder="スプレッドシートのIDを入力"
+            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+          >
+        </div>
+
+        <div id="sheetSelectorContainer" class="hidden">
+          <label class="block text-sm font-medium text-gray-700 mb-2">
+            📄 シート名
+          </label>
+          <select
+            id="sheetSelector"
+            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+          >
+          </select>
+        </div>
+
+        <div class="flex gap-3 pt-4">
+          <button
+            id="connectBtn"
+            class="flex-1 bg-gradient-to-r from-blue-500 to-blue-600 text-white px-6 py-3 rounded-lg font-medium hover:from-blue-600 hover:to-blue-700 transition-all shadow-lg hover:shadow-xl transform hover:scale-105"
+          >
+            🔗 接続
+          </button>
+          <button
+            id="selectSheetBtn"
+            class="flex-1 bg-gradient-to-r from-green-500 to-green-600 text-white px-6 py-3 rounded-lg font-medium hover:from-green-600 hover:to-green-700 transition-all shadow-lg hover:shadow-xl transform hover:scale-105 hidden"
+          >
+            ✔️ 選択
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- メインアプリ -->
+  <div id="mainApp" class="hidden min-h-screen p-6">
+
+    <!-- ヘッダー -->
+    <header class="mb-8 animate-slideDown">
+      <div class="bg-white rounded-2xl shadow-lg p-6 border border-gray-100">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-4">
+            <div class="w-14 h-14 bg-gradient-to-br from-purple-500 to-pink-600 rounded-xl flex items-center justify-center shadow-lg">
+              <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
+              </svg>
+            </div>
+            <div>
+              <h1 class="text-3xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+                TikTok 売上管理
+              </h1>
+              <p class="text-gray-500 text-sm mt-1">配信データを効率的に管理</p>
+            </div>
+          </div>
+          <button
+            id="refreshBtn"
+            class="flex items-center gap-2 bg-gradient-to-r from-gray-100 to-gray-200 hover:from-gray-200 hover:to-gray-300 text-gray-700 px-5 py-3 rounded-xl font-medium transition-all shadow-md hover:shadow-lg transform hover:scale-105"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+            </svg>
+            更新
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ツールバー -->
+    <div class="mb-6 animate-slideDown" style="animation-delay: 0.1s;">
+      <div class="bg-white rounded-2xl shadow-lg p-5 border border-gray-100">
+        <div class="flex items-center justify-between flex-wrap gap-4">
+          <div class="flex gap-3">
+            <button
+              id="addBtn"
+              class="flex items-center gap-2 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white px-5 py-2.5 rounded-xl font-medium transition-all shadow-md hover:shadow-lg transform hover:scale-105"
+            >
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+              </svg>
+              新規追加
+            </button>
+            <button
+              id="editBtn"
+              class="flex items-center gap-2 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white px-5 py-2.5 rounded-xl font-medium transition-all shadow-md hover:shadow-lg transform hover:scale-105"
+            >
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+              </svg>
+              編集
+            </button>
+            <button
+              id="deleteBtn"
+              class="flex items-center gap-2 bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white px-5 py-2.5 rounded-xl font-medium transition-all shadow-md hover:shadow-lg transform hover:scale-105"
+            >
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+              </svg>
+              削除
+            </button>
+          </div>
+          <div class="flex gap-3" style="position: relative; z-index: 5;">
+            <input
+              type="text"
+              id="searchInput"
+              placeholder="🔍 検索..."
+              class="px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition w-64"
+              style="background-color: white; position: relative; z-index: 5;"
+            >
+            <button
+              id="searchBtn"
+              class="bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 text-white px-5 py-2.5 rounded-xl font-medium transition-all shadow-md hover:shadow-lg transform hover:scale-105"
+            >
+              検索
+            </button>
+            <button
+              id="clearSearchBtn"
+              class="bg-gradient-to-r from-gray-400 to-gray-500 hover:from-gray-500 hover:to-gray-600 text-white px-5 py-2.5 rounded-xl font-medium transition-all shadow-md hover:shadow-lg transform hover:scale-105"
+            >
+              クリア
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- データテーブル -->
+    <div class="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden animate-slideUp">
+      <div class="overflow-x-auto overflow-y-auto" style="max-height: calc(100vh - 400px);">
+        <table class="w-full" id="dataTable">
+          <thead class="bg-gradient-to-r from-blue-600 to-purple-600 text-white">
+            <tr>
+              <th class="px-4 py-4 text-left text-sm font-semibold">日付</th>
+              <th class="px-4 py-4 text-left text-sm font-semibold">曜日</th>
+              <th class="px-4 py-4 text-left text-sm font-semibold">時間帯</th>
+              <th class="px-4 py-4 text-left text-sm font-semibold">配信時間</th>
+              <th class="px-4 py-4 text-left text-sm font-semibold">最大同接</th>
+              <th class="px-4 py-4 text-left text-sm font-semibold">視聴者数</th>
+              <th class="px-4 py-4 text-left text-sm font-semibold">いいね</th>
+              <th class="px-4 py-4 text-left text-sm font-semibold">コメント</th>
+              <th class="px-4 py-4 text-left text-sm font-semibold">フォロワー</th>
+              <th class="px-4 py-4 text-left text-sm font-semibold">ギフト</th>
+              <th class="px-4 py-4 text-left text-sm font-semibold">報酬(USD)</th>
+              <th class="px-4 py-4 text-left text-sm font-semibold">サブスク</th>
+              <th class="px-4 py-4 text-left text-sm font-semibold">合計売上</th>
+            </tr>
+          </thead>
+          <tbody id="dataTableBody" class="divide-y divide-gray-100">
+            <!-- データ行がJavaScriptで追加されます -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 編集モーダル -->
+  <div id="editModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 hidden">
+    <div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-2xl max-h-[90vh] overflow-y-auto transform transition-all">
+      <h2 class="text-2xl font-bold text-gray-800 mb-6" id="modalTitle">データ編集</h2>
+      <form id="editForm" class="space-y-4">
+        <!-- フォームフィールドがJavaScriptで追加されます -->
+      </form>
+      <div class="flex gap-3 mt-6">
+        <button
+          type="button"
+          id="saveBtn"
+          class="flex-1 bg-gradient-to-r from-green-500 to-green-600 text-white px-6 py-3 rounded-lg font-medium hover:from-green-600 hover:to-green-700 transition-all shadow-lg hover:shadow-xl"
+        >
+          💾 保存
+        </button>
+        <button
+          type="button"
+          id="cancelBtn"
+          class="flex-1 bg-gradient-to-r from-gray-400 to-gray-500 text-white px-6 py-3 rounded-lg font-medium hover:from-gray-500 hover:to-gray-600 transition-all shadow-lg hover:shadow-xl"
+        >
+          ❌ キャンセル
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
